@@ -1,0 +1,38 @@
+
+trigger:
+  branches:
+    include:
+      - main
+      - dev-lesly
+
+pool:
+  name: 'Windows pool DEV'
+  
+steps:
+
+- task: Docker@2
+  inputs:
+    command: 'login'
+    containerRegistry: 'acrServiceConnection'
+    displayName: 'ACR Login'
+
+
+
+- task: Docker@2
+  inputs:
+    repository: 'clients_portal_backend'
+    command: 'build'
+    Dockerfile: 'Dockerfile'  # Asegúrate de tener un Dockerfile en la ubicación correcta
+    tags: '$(Build.BuildId)'
+    displayName: 'Docker Build'
+
+
+- task: Docker@2
+  inputs:
+    repository: 'clients_portal_backend'
+    command: 'push'
+    tags: '$(Build.BuildId)'
+    displayName: 'Docker Push'
+
+
+
