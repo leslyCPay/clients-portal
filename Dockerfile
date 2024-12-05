@@ -1,4 +1,4 @@
-FROM php:8.1.0-apache
+FROM php:8.2.0-apache
 WORKDIR /var/www/html
 
 RUN echo "max_execution_time=1500" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
@@ -12,11 +12,18 @@ RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
 RUN service apache2 restart
 
 # EXPOSE 80
-EXPOSE 443
+EXPOSE 80
 
 # Copia los archivos del proyecto y restaura las dependencias
 # COPY . . /var/www/html/apirest-laravellumen/
 COPY . .
+
+# Copiar el archivo de configuración de Apache
+COPY apache.conf /etc/apache2/sites-available/000-default.conf
+
+# Cambiar los permisos de los archivos y directorios de Laravel
+RUN chown -R www-data:www-data /var/www/html && \
+    chmod -R 755 /var/www/html/storage
 
 # Mod Rewrite
 RUN a2enmod rewrite
@@ -37,6 +44,9 @@ RUN apt-get update -y && apt-get install -y \
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 RUN composer install
 
+# Copiamos el archivo de configuración de ejemplo de Laravel
+RUN cp .env.example .env
+
 # PHP Extension
 RUN docker-php-ext-install gettext intl gd mysqli pdo pdo_mysql
 
@@ -44,4 +54,3 @@ RUN docker-php-ext-configure gd --enable-gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) gd
 
 CMD ["apache2-foreground"]
-
