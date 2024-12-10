@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => ['https://itlportaldev.claimpay.net'],
 
     'allowed_origins_patterns' => [],
 
