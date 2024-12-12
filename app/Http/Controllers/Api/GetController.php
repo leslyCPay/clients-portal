@@ -7,7 +7,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -66,7 +65,7 @@ class GetController extends Controller
 
         $client = HttpClient::create();
 
-        $response = $client->request('GET', $this->baseUrl."/getcasesbyinsured?names=".$request->names);
+        $response = $client->request('GET', $this->baseUrl."/getcasesbyinsuredsname?names=".$request->names);
 
         if ($response->getStatusCode() === 404) {
             return new Response('Record does not exist', 404);
