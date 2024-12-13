@@ -36,22 +36,12 @@ class GetController extends Controller
             return new Response('Record does not exist', 404);
         }
         $content = $response->getContent();
-
-        //var_dump($content);
-
         $res = json_decode($content, true);
-
-        $names='';
-
+        $names=[];
         foreach ($res['data'] as $value) {
-
-            $names = $names.$value['insured_name'].',';
-
+            $names[] = $value['insured_name'];
         }
-        $last= rtrim($names, ',');
-
-        return response()->json($last);
-
+        return response()->json($names);
     }
 
     /**
