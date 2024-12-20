@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\StageHelper;
 use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -96,6 +97,17 @@ class GetController extends Controller
         $content = $response->getContent();
 
         $res = json_decode($content, true);
+
+        $processedStage = StageHelper::processStage($res['data']['stage']);
+        $res['data']['step'] = $processedStage;
+
+        if ($res['data']['stage']=='PFS CRN 57.105'){
+            $res['data']['stage']='Appeal';
+        }elseif($res['data']['stage']=='Witnesses'){
+            $res['data']['stage']='Trial';
+        }elseif ($res['data']['stage']=='Settlement Negotiations'){
+            $res['data']['stage']='Settlement';
+        }
 
         return response()->json($res['data']);
     }
