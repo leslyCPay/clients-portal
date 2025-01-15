@@ -78,8 +78,14 @@ class AuthController extends Controller
     public function validateUser(Request $request)
     {
         //get email and verify if exists on intermediate DB & on this DB
+        // Check if the user exists in the current DB
+        $userExists = User::where('email', $request->email)->exists();
+        if ($userExists) {
+            return response()->json(['message' => 'User already exists.'], 409);
+        }
 
         $client = HttpClient::create();
+
 
         $response = $client->request('GET', $this->baseUrl . "/insuredsexists?email=" . $request->email);
 
