@@ -14,12 +14,31 @@ class UsersTableSeeder extends Seeder
      */
     public function run(): void
     {
-        User::create([
-            'name' => 'Lesly A. Barua',
-            'email' => 'lbarua@claimpay.net',
-            'email_verified_at' => now(),
-            'password' => Hash::make('password123'),
-            'remember_token' => null,
-        ]);
+
+        $users = [
+            [
+                'first_name' => 'Lesly',
+                'last_name' => 'Barua',
+                'email' => 'lbarua@claimpay.net',
+                'email_verified_at' => now(),
+                'password' => Hash::make('password123'),
+                'remember_token' => null,
+            ],
+            [
+                'first_name' => 'Samar',
+                'last_name' => 'Chakar',
+                'email' => 'sfigueira1@outlook.com',
+                'email_verified_at' => now(),
+                'password' => Hash::make('password123'),
+                'remember_token' => null,
+            ]
+
+        ];
+
+        foreach ($users as $user) {
+            User::updateOrCreate(['email' => $user['email']], $user);
+        }
+
+
     }
 }

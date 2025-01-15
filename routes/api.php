@@ -4,7 +4,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\GetController;
-
+use App\Http\Controllers\Api\PasswordController;
+use App\Http\Controllers\MailController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -20,13 +21,23 @@ use App\Http\Controllers\Api\GetController;
     return $request->user();
 });*/
 Route::post('login', [AuthController::class, 'login']);
+Route::post('register', [AuthController::class, 'register']);
+Route::post('validate-user', [AuthController::class, 'validateUser']);
+
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('user', function (Request $request) {
         return $request->user();
     });
+    Route::post('/change-password', [PasswordController::class, 'changePassword']);
 });
 
 Route::get('/emailInsured', [GetController::class, 'getInsuredData']);
 Route::get('/cases', [GetController::class, 'getCases']);
 Route::get('/details', [GetController::class, 'getDetailsOfCase']);
+
+
+Route::get('/send-mail', [MailController::class, 'mailingOTP']);
+
+Route::post('/forgot-password', [PasswordController::class, 'forgotPassword']);
+Route::post('/reset-password', [PasswordController::class, 'resetPassword']);
