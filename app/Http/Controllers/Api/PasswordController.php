@@ -19,7 +19,7 @@ class PasswordController extends Controller
     {
         $request->validate([
             'current_password' => 'required',
-            'new_password' => 'required|min:8|confirmed',
+            'new_password' => 'required|min:7|confirmed',
         ]);
 
         $user = Auth::user();
