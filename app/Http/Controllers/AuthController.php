@@ -59,10 +59,15 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
-
-            return response()->json(['message' => 'Invalid login credentials'], 401);
+        if (!$user) {
+            return response()->json(['message' => 'Email is not registered in our Database.'], 401);
         }
+
+        if (!Hash::check($request->password, $user->password)){
+            return response()->json(['message' => 'Wrong password'], 401);
+        }
+
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json(['access_token' => $token, 'token_type' => 'Bearer']);
