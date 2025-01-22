@@ -46,7 +46,9 @@ class PasswordController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['message' => 'The given data was invalid.', 'errors' => $validator->errors()], 422);
+
+            //var_dump($validator->errors());
+            return response()->json(['message' => 'The given data was invalid.', 'errors' => 'Email not registered in our database.'], 422);
         }
 
         Log::info('Forgot password request for email: ' . $request->email);

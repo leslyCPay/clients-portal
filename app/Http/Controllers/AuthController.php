@@ -111,7 +111,7 @@ class AuthController extends Controller
 
         } else {
 
-            return response()->json(['message' => 'No information registered in our Database.'], 404);
+            return response()->json(['message' => 'Email not registered in our database.'], 404);
         }
     }
 
