@@ -44,6 +44,9 @@ RUN apt-get update -y && apt-get install -y \
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 RUN composer install
 
+#Link Storage for documents
+RUN php artisan storage:link
+
 # Copiamos el archivo de configuración de ejemplo de Laravel
 RUN cp .env.example .env
 
