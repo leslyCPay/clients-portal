@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\GetController;
 use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\MailController;
+use App\Http\Controllers\Api\FileUploadController;
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -35,9 +36,16 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::get('/emailInsured', [GetController::class, 'getInsuredData']);
 Route::get('/cases', [GetController::class, 'getCases']);
 Route::get('/details', [GetController::class, 'getDetailsOfCase']);
+Route::get('/documents-case', [GetController::class, 'getFilesbyCaseId']);
 
 
 Route::get('/send-mail', [MailController::class, 'mailingOTP']);
 
 Route::post('/forgot-password', [PasswordController::class, 'forgotPassword']);
 Route::post('/reset-password', [PasswordController::class, 'resetPassword']);
+Route::post('/download-files', [GetController::class, 'downloadFileClient']);
+Route::post('/upload-file', [FileUploadController::class, 'uploadFileClient']);
+Route::options('/upload-file', function () {
+    return response()->json();
+});
+Route::get('/file-viewer', [GetController::class, 'downloadFileStage']);
