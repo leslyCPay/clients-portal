@@ -332,11 +332,11 @@ class GetController extends Controller
             $data = $response->getHeaders();
             $contentType = $data["content-type"][0];
             $info = $data["content-disposition"][0];
-            $arr_info = explode("; ", $info);
-            $clean_info = explode('"', $arr_info[1]);
-            $filename = $clean_info[1];
+            $arr_info = explode(";", $info);
+            $raw_filename = trim($arr_info[1]);
 
-            //dd($data);
+            $clean_info = explode('=', $raw_filename);
+            $filename = $clean_info[1];
 
             // Store the file in the public directory
             $tempFilePath = "public/downloads/{$filename}";
