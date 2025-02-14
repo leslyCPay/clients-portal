@@ -192,7 +192,7 @@ class GetController extends Controller
         // Ensure the downloads directory exists
         $downloadsDirectory = storage_path('app/downloads');
         if (!file_exists($downloadsDirectory)) {
-            mkdir($downloadsDirectory, 0777, true); // Create the directory with full permissions
+            mkdir($downloadsDirectory, 0777, true);
         }
 
         $client = HttpClient::create(['verify_peer' => false, 'verify_host' => false]);
@@ -214,14 +214,9 @@ class GetController extends Controller
 
         $files = $request->input('files'); // Array of files with metadata
 
-        //dd($files, count($files));
-
         if (empty($files)) {
             return response()->json(['message' => 'No files provided'], 400);
         }
-
-        //$client = new HttpRequest();
-        //$client = HttpClient::create();
 
         if (count($files) === 1) {
             // If only one file is selected, return the file directly
@@ -242,8 +237,6 @@ class GetController extends Controller
                     ],
                 ]);
 
-                // Get the file extension from the Content-Type header
-                // Save the file with the correct filename and extension
                 $tempFilePath = storage_path("app/downloads/{$filename}");
                 file_put_contents($tempFilePath, $response->getContent());
 
@@ -292,7 +285,7 @@ class GetController extends Controller
                     $zip->addFile($tempFilePath, $filename);
                 } catch (\Exception $e) {
                     Log::error("File download failed for attachment ID {$attachmentId}: " . $e->getMessage());
-                    continue; // Skip this file and continue with the next one
+                    continue;
                 }
             }
 
