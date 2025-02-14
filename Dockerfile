@@ -38,7 +38,10 @@ RUN apt-get update -y && apt-get install -y \
     libjpeg-dev \
     libfreetype6-dev \
     libjpeg62-turbo-dev \
-    libpng-dev
+    libpng-dev \
+    libzip-dev \
+        zip \
+        && docker-php-ext-install zip
 
 # Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -47,11 +50,14 @@ RUN composer install
 #Link Storage for documents
 RUN php artisan storage:link
 
+#Zip for download documents
+RUN docker-php-ext-install zip
+
 # Copiamos el archivo de configuración de ejemplo de Laravel
 RUN cp .env.example .env
 
 # PHP Extension
-RUN docker-php-ext-install gettext intl gd mysqli pdo pdo_mysql
+RUN docker-php-ext-install gettext intl gd mysqli pdo pdo_mysql zip
 
 RUN docker-php-ext-configure gd --enable-gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) gd
