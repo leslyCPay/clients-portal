@@ -133,7 +133,7 @@ class GetController extends Controller
         /**this has to get case_id to get files by the API**/
         $caseId = $request->get('case_id');
 
-        // Assign documenttypeid to filter
+
         $documentTypeIds = [$this->folderType, $this->document_type];
 
         $client = HttpClient::create(['verify_peer' => false, 'verify_host' => false]);
@@ -153,7 +153,7 @@ class GetController extends Controller
         $res = json_decode($content, true);
         $token = $res['data'];
 
-        // Use the token to make the request to fetch documents by case ID
+
         $response = $client->request('GET', $this->docsUrl."/api/documents/documentsbycaseid?case_id=".$caseId, [
             'headers' => [
                 'Authorization' => 'Bearer ' . $token,
@@ -167,7 +167,7 @@ class GetController extends Controller
 
         $documents = json_decode($response->getContent(), true);
 
-        // Filter documents by documenttypeid array if provided
+
         if (!empty($documentTypeIds)) {
             $documents = array_filter($documents, function ($item) use ($documentTypeIds) {
                 return in_array($item['documenttypesid'], $documentTypeIds);
@@ -199,26 +199,30 @@ class GetController extends Controller
 
         $groupedDocuments = $buildTree($documents, 'document_type_path');
 
-        // Exclude specific parent folders
         $excludedFolders = ['Litigation', 'Claims Management'];
         foreach ($excludedFolders as $folder) {
             if (isset($groupedDocuments[$folder])) {
+                // Check if the folder has children that are in $documentTypeIds
+                $children = $groupedDocuments[$folder];
+                foreach ($children as $childKey => $child) {
+                    if (is_array($child) && !empty($child)) {
+                        // If the child is a folder, keep it if it has documents
+                        $groupedDocuments[$childKey] = $child;
+                    }
+                }
                 unset($groupedDocuments[$folder]);
             }
         }
 
-        // Ensure "Client Documents" appears first
         if (isset($groupedDocuments['Client Documents'])) {
             $clientDocuments = $groupedDocuments['Client Documents'];
             unset($groupedDocuments['Client Documents']);
             $groupedDocuments = array_merge(['Client Documents' => $clientDocuments], $groupedDocuments);
-        }elseif (isset($groupedDocuments['Upload HO Portal'])) {
+        } elseif (isset($groupedDocuments['Upload HO Portal'])) {
             $clientDocuments = $groupedDocuments['Upload HO Portal'];
             unset($groupedDocuments['Upload HO Portal']);
             $groupedDocuments = array_merge(['Upload HO Portal' => $clientDocuments], $groupedDocuments);
         }
-
-
 
         return response()->json($groupedDocuments);
     }
