@@ -7,13 +7,13 @@ trigger:
 
 pool:
   name: 'Windows pool DEV'
-  
+
 steps:
 
 - task: Docker@2
   inputs:
     command: 'login'
-    containerRegistry: 'acrServiceConnection'
+    containerRegistry: 'acrServiceConnection2'
     displayName: 'ACR Login'
 
 
