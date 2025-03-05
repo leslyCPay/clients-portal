@@ -36,6 +36,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::get('/emailInsured', [GetController::class, 'getInsuredData']);
 Route::get('/cases', [GetController::class, 'getCases']);
 Route::get('/details', [GetController::class, 'getDetailsOfCase']);
+
 Route::get('/documents-case', [GetController::class, 'getFilesbyCaseId']);
 
 

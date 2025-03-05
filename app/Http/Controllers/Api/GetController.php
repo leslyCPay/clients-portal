@@ -82,13 +82,19 @@ class GetController extends Controller
 
         $res = $res['data'];
 
-        $includeFields = ['case_id', 'claim_number', 'status']; // Campos que SÍ queremos devolver
+        $mergedArray = [];
+
+        foreach ($res as $subArray) {
+            $mergedArray = array_merge($mergedArray, $subArray);
+        }
+
+        $includeFields = ['case_id', 'claim_number','status','state']; // Campos que SI queremos devolver
 
         $filteredData = array_map(function ($case) use ($includeFields) {
             return array_filter($case, function ($key) use ($includeFields) {
                 return in_array($key, $includeFields);
             }, ARRAY_FILTER_USE_KEY);
-        }, $res);
+        }, $mergedArray);
 
         return response()->json($filteredData);
 
@@ -102,9 +108,11 @@ class GetController extends Controller
      */
     public function getDetailsOfCase(Request $request){
 
+        $state= $request->state;
+
         $client = HttpClient::create();
 
-        $response = $client->request('GET', $this->baseUrl."/getalldetails?case_id=".$request->case_id);
+        $response = $client->request('GET', $this->baseUrl."/getalldetails?case_id=".$request->case_id."&state=".$state);
 
         if ($response->getStatusCode() === 404) {
             return new Response('.Record does not exist', 404);
