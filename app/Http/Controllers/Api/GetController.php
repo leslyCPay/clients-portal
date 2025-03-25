@@ -84,11 +84,20 @@ class GetController extends Controller
 
         $mergedArray = [];
 
+
         foreach ($res as $subArray) {
-            $mergedArray = array_merge($mergedArray, $subArray);
+            $data=[];
+            // Add the key as 'recordid' to each subArray
+            foreach ($subArray as $id =>$value) {
+                $value['recordid']= $id;
+                // Optionally, you can merge this into a new array
+                $data[] = $value;
+
+            }
+            $mergedArray = array_merge($mergedArray, $data);
         }
 
-        $includeFields = ['case_id', 'claim_number','status','state']; // Campos que SI queremos devolver
+        $includeFields = ['recordid','case_id', 'claim_number','status','state']; // Campos que SI queremos devolver
 
         $filteredData = array_map(function ($case) use ($includeFields) {
             return array_filter($case, function ($key) use ($includeFields) {
