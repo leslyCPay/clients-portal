@@ -170,13 +170,28 @@ class GetController extends Controller
         $res = json_decode($content, true);
         $token = $res['data'];
 
+        //Get if it's CA cases
+        $cod = substr(trim($caseId),0,2);
 
-        $response = $client->request('GET', $this->docsUrl."/api/documents/documentsbycaseid?case_id=".$caseId, [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $token,
-                'x-api-key' => $this->apiKeyDocs,
-            ],
-        ]);
+        if ($cod=='CA'){
+            //California Docs API
+            $response = $client->request('GET', $this->docsUrl."/api/documents/docscaliforniabycaseid?case_id=".$caseId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'x-api-key' => $this->apiKeyDocs,
+                ],
+            ]);
+
+        }else{
+            //Florida Docs API
+            $response = $client->request('GET', $this->docsUrl."/api/documents/documentsbycaseid?case_id=".$caseId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'x-api-key' => $this->apiKeyDocs,
+                ],
+            ]);
+        }
+
 
         if ($response->getStatusCode() !== 200) {
             return response()->json(['error' => 'Error fetching documents'], 404);

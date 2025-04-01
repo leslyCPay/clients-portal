@@ -52,7 +52,7 @@ class FileUploadController extends Controller
             'x-api-key' => $this->apiKeyDocs,
             'x-token' => $token,
         ])->attach('filename', file_get_contents($file), $file->getClientOriginalName())
-            ->post($this->docsUrl . '/api/documents/uploaddocument', [
+            ->post($this->docsUrl.'/api/documents/uploaddocument', [
                 'document_type' => $this->document_type,
                 'notes_title' => $file->getClientOriginalName(),
                 'sourceModule' => 'Cases',
