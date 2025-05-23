@@ -12,7 +12,8 @@
         "laravel/tinker": "^2.8",
         "sadiqsalau/laravel-otp": "^1.0",
         "symfony/http-client": "^6.4",
-        "symfony/mime": "^6.4"
+        "symfony/mime": "^6.4",
+        "ext-pdo": "*"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.14",

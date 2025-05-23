@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Class\General;
 use App\Helpers\StageHelper;
 use App\Http\Controllers\Controller;
+use App\Http\Responses\ApiResponse;
+use App\Logic\PmcTestLogic;
+use App\Models\CasesModel;
+use App\Models\InsuredsModel;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpClient\HttpClient;
@@ -42,22 +47,16 @@ class GetController extends Controller
      * @throws RedirectionExceptionInterface
      * @throws ClientExceptionInterface
      */
-    public function getInsuredData(Request $request){
+    public function getInsuredData($email){
 
-        $client = HttpClient::create();
+        // Retrieve insured IDs
+        $response = InsuredsModel::GetInsuredIdsByEmail($email);
 
-        $response = $client->request('GET', $this->baseUrl."/getnamebyemail?e_mail=".$request->email);
+        // Extract IDs into an array
+        $ids = collect($response)->pluck('insuredsid')->toArray();
 
-        if ($response->getStatusCode() === 404) {
-            return new Response('Record does not exist', 404);
-        }
-        $content = $response->getContent();
-        $res = json_decode($content, true);
-        $names=[];
-        foreach ($res['data'] as $value) {
-            $names[] = $value['insured_name'];
-        }
-        return response()->json($names);
+        return response()->json($ids);
+
     }
 
     /**
@@ -69,44 +68,30 @@ class GetController extends Controller
     public function getCases(Request $request)
     {
 
-        $client = HttpClient::create();
+        $request->validate([
+            'email' => 'required|email'
+        ]);
 
-        $response = $client->request('GET', $this->baseUrl."/getcasesbyinsuredsname?names=".$request->names);
+        $email = $request->email;
+        $insuredIds = GetController::getInsuredData($email);
+        $idarray = json_decode($insuredIds->getContent(), true);
 
-        if ($response->getStatusCode() === 404) {
-            return new Response('Record does not exist', 404);
+        if (empty($idarray)) {
+            return response()->json([], 200);
         }
-        $content = $response->getContent();
 
-        $res = json_decode($content, true);
-
-        $res = $res['data'];
-
-        $mergedArray = [];
-
-
-        foreach ($res as $subArray) {
-            $data=[];
-            // Add the key as 'recordid' to each subArray
-            foreach ($subArray as $id =>$value) {
-                $value['recordid']= $id;
-                // Optionally, you can merge this into a new array
-                $data[] = $value;
-
+        $cases = [];
+        foreach ($idarray as $key => $insuredId) {
+            if (is_numeric($insuredId)) {
+                $insuredCases = InsuredsModel::GetDataCasesByIds($insuredId);
+                if (!empty($insuredCases)) {
+                    $cases = array_merge($cases, $insuredCases);
+                }
             }
-            $mergedArray = array_merge($mergedArray, $data);
         }
 
-        $includeFields = ['recordid','case_id', 'claim_number','status','state']; // Campos que SI queremos devolver
 
-        $filteredData = array_map(function ($case) use ($includeFields) {
-            return array_filter($case, function ($key) use ($includeFields) {
-                return in_array($key, $includeFields);
-            }, ARRAY_FILTER_USE_KEY);
-        }, $mergedArray);
-
-        return response()->json($filteredData);
-
+        return response()->json($cases);
     }
 
     /**
@@ -115,33 +100,30 @@ class GetController extends Controller
      * @throws RedirectionExceptionInterface
      * @throws ClientExceptionInterface
      */
-    public function getDetailsOfCase(Request $request){
+    public function getDetailsOfCase(Request $request)
+    {
+        $state = $request->state;
+        $case_id = $request->case_id;
 
-        $state= $request->state;
+        $detailCase = CasesModel::GetDataDetailsbyCaseId($case_id);
 
-        $client = HttpClient::create();
-
-        $response = $client->request('GET', $this->baseUrl."/getalldetails?case_id=".$request->case_id."&state=".$state);
-
-        if ($response->getStatusCode() === 404) {
-            return new Response('.Record does not exist', 404);
-        }
-        $content = $response->getContent();
-
-        $res = json_decode($content, true);
-
-        $processedStage = StageHelper::processStage($res['data']['stage']);
-        $res['data']['step'] = $processedStage;
-
-        if ($res['data']['stage']=='PFS CRN 57.105'){
-            $res['data']['stage']='Appeal';
-        }elseif($res['data']['stage']=='Witnesses'){
-            $res['data']['stage']='Trial';
-        }elseif ($res['data']['stage']=='Settlement Negotiations'){
-            $res['data']['stage']='Settlement';
+        if (!$detailCase) {
+            return response()->json(['error' => 'Case not found'], 404);
         }
 
-        return response()->json($res['data']);
+        // Process the first item in the array
+        $processedStage = StageHelper::processStage($detailCase[0]['stage']);
+        $detailCase[0]['step'] = $processedStage;
+
+        if ($detailCase[0]['stage'] == 'PFS CRN 57.105') {
+            $detailCase[0]['stage'] = 'Appeal';
+        } elseif ($detailCase[0]['stage'] == 'Witnesses') {
+            $detailCase[0]['stage'] = 'Trial';
+        } elseif ($detailCase[0]['stage'] == 'Settlement Negotiations') {
+            $detailCase[0]['stage'] = 'Settlement';
+        }
+
+        return response()->json($detailCase);
     }
 
 
