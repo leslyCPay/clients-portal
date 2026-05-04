@@ -19,7 +19,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['https://itlportaldev.itl.legal'],
+    'allowed_origins' => ['*'], //https://itlportaldev.itl.legal
 
     'allowed_origins_patterns' => [],
 

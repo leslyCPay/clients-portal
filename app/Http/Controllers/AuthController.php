@@ -15,13 +15,18 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Notification;
 
 use SadiqSalau\LaravelOtp\Facades\Otp;
+use Illuminate\Http\JsonResponse;
 
 use App\Otp\UserRegistrationOtp;
+use App\Otp\UserLoginOtp;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use App\Notifications\LoginOtpNotification;
+
+
 
 class AuthController extends Controller
 {
@@ -113,6 +118,48 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'Email not registered in our database.'], 404);
         }
+    }
+
+
+    public function requestLoginOtp(Request $request)
+    {
+        $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Invalid credentials.'], 401);
+        }
+
+        $otp = Otp::identifier($request->email)->send(
+            new UserLoginOtp(email: $request->email),
+            Notification::route('mail', $request->email)
+        );
+
+        return response()->json(['message' => 'OTP sent to your email.']);
+    }
+
+
+    public function verifyLoginOtp(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'otp'   => 'required|string',
+        ]);
+
+        $result = Otp::identifier($request->email)->attempt($request->otp);
+
+        if ($result['status'] !== Otp::OTP_PROCESSED) {  // ← was OTP_MATCHED
+            return response()->json(['message' => 'Invalid or expired code.'], 422);
+        }
+
+        return response()->json([
+            'access_token' => $result['result']['access_token'],
+            'user'         => $result['result']['user'],
+        ]);
     }
 
 }

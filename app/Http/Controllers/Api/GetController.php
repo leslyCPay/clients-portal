@@ -19,6 +19,9 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mime\MimeTypes;
 use Illuminate\Support\Facades\Storage;
+//use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+//use Symfony\Component\HttpClient\HttpClient;
 
 
 class GetController extends Controller
@@ -30,6 +33,8 @@ class GetController extends Controller
     private $folderType;
 
     private $document_type;
+
+
 
 
     public function __construct()
@@ -133,7 +138,7 @@ class GetController extends Controller
         $caseId = $request->get('case_id');
 
 
-        $documentTypeIds = [$this->folderType, $this->document_type];
+        $documentTypeIds = [$this->folderType, $this->document_type,'152395','430274','25669'];
 
         $client = HttpClient::create(['verify_peer' => false, 'verify_host' => false]);
 
@@ -143,6 +148,8 @@ class GetController extends Controller
             ],
             'body' => json_encode([]),
         ]);
+
+
 
         if ($response->getStatusCode() !== 200) {
             return response()->json(['error' => 'Failed to get token'], 404);
@@ -213,7 +220,7 @@ class GetController extends Controller
 
         $groupedDocuments = $buildTree($documents, 'document_type_path');
 
-        $excludedFolders = ['Litigation', 'Claims Management'];
+        $excludedFolders = ['Litigation'];
         foreach ($excludedFolders as $folder) {
             if (isset($groupedDocuments[$folder])) {
                 // Check if the folder has children that are in $documentTypeIds
@@ -236,6 +243,18 @@ class GetController extends Controller
             $clientDocuments = $groupedDocuments['Upload HO Portal'];
             unset($groupedDocuments['Upload HO Portal']);
             $groupedDocuments = array_merge(['Upload HO Portal' => $clientDocuments], $groupedDocuments);
+        }elseif (isset($groupedDocuments['Claims Management / Final Invoice - Provider'])) {
+            $clientDocuments = $groupedDocuments['Claims Management / Final Invoice - Provider'];
+            unset($groupedDocuments['Claims Management / Final Invoice - Provider']);
+            $groupedDocuments = array_merge(['Final Invoice - Provider' => $clientDocuments], $groupedDocuments);
+        }elseif (isset($groupedDocuments['Claims Management / LOP'])) {
+            $clientDocuments = $groupedDocuments['Claims Management / LOP'];
+            unset($groupedDocuments['Claims Management / LOP']);
+            $groupedDocuments = array_merge(['LOP' => $clientDocuments], $groupedDocuments);
+        }elseif (isset($groupedDocuments['Correspondence'])) {
+            $clientDocuments = $groupedDocuments['Correspondence'];
+            unset($groupedDocuments['Correspondence']);
+            $groupedDocuments = array_merge(['Correspondence' => $clientDocuments], $groupedDocuments);
         }
 
         return response()->json($groupedDocuments);
@@ -403,7 +422,242 @@ class GetController extends Controller
 
     }
 
+    public function getMessages(Request $request){
+        $caseId = $request->get('case_id');
+
+        $messages = CasesModel::GetCaseMessagesbyCaseId($caseId);
+
+        if (!$messages) {
+            return response()->json(['error' => 'Messages not found'], 404);
+        }
+
+        return response()->json($messages);
+    }
+    public function saveMessages(Request $request)
+    {
+        $validated = $request->validate([
+            'case_id' => 'required|string',
+            'message' => 'required|string|max:5000',
+        ]);
+
+        try {
+            CasesModel::saveMessagesByCaseId(
+                $validated['case_id'],
+                $validated['message']
+            );
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Message saved successfully.',
+            ], 201);
+
+        } catch (\Exception $e) {
+            \Log::error('saveMessages error: ' . $e->getMessage(), [
+                'case_id' => $validated['case_id'] ?? null,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save message.',
+            ], 500);
+        }
+    }
 
 
+
+    public function getFilesSummitedDocs(Request $request)
+    {
+        $caseId = $request->get('case_id');
+
+        $client = HttpClient::create(['verify_peer' => false, 'verify_host' => false]);
+
+        $response = $client->request('POST', $this->baseUrl . "/gettoken", [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body'    => json_encode([]),
+        ]);
+
+        if ($response->getStatusCode() !== 200) {
+            return response()->json(['error' => 'Failed to get token'], 404);
+        }
+
+        $token = json_decode($response->getContent(), true)['data'];
+
+        $cod = substr(trim($caseId), 0, 2);
+
+        if ($cod === 'CA') {
+            $response = $client->request('GET', $this->docsUrl . "/api/documents/docscaliforniabycaseid?case_id=" . $caseId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'x-api-key'     => $this->apiKeyDocs,
+                ],
+            ]);
+        } else {
+            $response = $client->request('GET', $this->docsUrl . "/api/documents/documentsbycaseid?case_id=" . $caseId, [
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $token,
+                    'x-api-key'     => $this->apiKeyDocs,
+                ],
+            ]);
+        }
+
+        if ($response->getStatusCode() !== 200) {
+            return response()->json(['error' => 'Error fetching documents'], 404);
+        }
+
+        $documents = json_decode($response->getContent(), true);
+
+        $allowedFolders = [
+            'LOP',
+            'Attorney Retainer',
+            'Final Invoice - Provider',
+            'Affidavit of Loss',
+            'REPORTS',
+        ];
+
+
+        $documents = array_values(array_filter($documents, function ($item) use ($allowedFolders) {
+            $path = $item['document_type_path'] ?? '';
+            foreach ($allowedFolders as $folder) {
+                if (str_contains($path, $folder)) {
+                    return true;
+                }
+            }
+            return false;
+        }));
+
+        if (empty($documents)) {
+            return response()->json([]);
+        }
+
+        // Build tree grouped by document_type_path
+        $buildTree = function ($items, $pathKey) {
+            $tree = [];
+            foreach ($items as $item) {
+                $parts   = explode(' / ', $item[$pathKey]);
+                $current = &$tree;
+                foreach ($parts as $part) {
+                    if (!isset($current[$part])) {
+                        $current[$part] = [];
+                    }
+                    $current = &$current[$part];
+                }
+                $current[] = [
+                    'filename'           => $item['filename'],
+                    'filetype'           => $item['filetype'],
+                    'documenttypeid'     => $item['documenttypesid'],
+                    'document_type_path' => $item['document_type_path'],
+                    'attachmentsid'      => $item['attachmentsid'],
+                ];
+            }
+            return $tree;
+        };
+
+        $groupedDocuments = $buildTree($documents, 'document_type_path');
+
+        $priorityFolders = [
+            'Attorney Retainer',
+            'LOP',
+            'Final Invoice - Provider',
+            'Affidavit of Loss',
+            'REPORTS',
+        ];
+
+        foreach ($priorityFolders as $folder) {
+            if (isset($groupedDocuments[$folder])) {
+                $pinned = $groupedDocuments[$folder];
+                unset($groupedDocuments[$folder]);
+                $groupedDocuments = array_merge([$folder => $pinned], $groupedDocuments);
+                break; // Only pin the first match
+            }
+        }
+
+        return response()->json($groupedDocuments);
+    }
+
+
+    /**
+     * Search and retrieve files matching specific document type keywords.
+     *
+     * @param array $response  - The HTTP response containing the documents JSON
+     * @param array $keywords  - Keywords to search for (e.g. ['Retainer Agreement', 'LOP'])
+     * @return array
+     */
+    public function findDocumentsByKeywords($response, array $keywords = []): array
+    {
+        $documents = json_decode($response->getContent(), true);
+
+        if (empty($documents) || empty($keywords)) {
+            return [];
+        }
+
+        // Normalize keywords to lowercase for case-insensitive matching
+        $normalizedKeywords = array_map('strtolower', $keywords);
+
+        $found = [];
+
+        foreach ($documents as $item) {
+            // Fields to search within
+            $searchableText = strtolower(implode(' ', array_filter([
+                $item['filename']           ?? '',
+                $item['document_type_path'] ?? '',
+            ])));
+
+            foreach ($normalizedKeywords as $keyword) {
+                if (str_contains($searchableText, $keyword)) {
+                    $found[$keyword][] = [
+                        'filename'           => $item['filename']           ?? null,
+                        'filetype'           => $item['filetype']           ?? null,
+                        'documenttypeid'     => $item['documenttypesid']    ?? null,
+                        'document_type_path' => $item['document_type_path'] ?? null,
+                        'attachmentsid'      => $item['attachmentsid']      ?? null,
+                    ];
+                    break; // Avoid duplicate entries if multiple keywords match the same file
+                }
+            }
+        }
+
+        return $found;
+    }
+
+
+    public function changeStatusSubmmitedDocs(Request $request)
+    {
+        $record_id = $request->input('record_id');
+
+
+
+        // Get token
+        $tokenResponse = Http::withHeaders([
+            'Content-Type' => 'application/json',
+        ])->post($this->baseUrl . '/gettoken', []);
+
+        if ($tokenResponse->failed()) {
+            return response()->json(['error' => 'Failed to get token'], 404);
+        }
+
+        $token = $tokenResponse->json('data');
+
+
+
+        // PUT request to change status
+        $response = Http::withHeaders([
+            'x-api-key'     => $this->apiKeyDocs,
+            'Content-Type'  => 'application/json',
+            'x-token'       => $token,
+            'Authorization' => 'Basic U2FuZGJveDpGaldKTnhuOFRiS3oyTXo0YVJGUXZuZjhBcFBMdWc3Mg==',
+        ])->put('https://pmcdev.claimpay.net' . '/webservice/Cases/Record/' . $record_id, [
+            'pre_litigation_status' => 'Inspection Pending',
+        ]);
+
+
+        if ($response->failed()) {
+            return response()->json(['error' => 'Failed to update status'], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => $response->json(),
+        ]);
+    }
 
 }

@@ -50,3 +50,14 @@ Route::options('/upload-file', function () {
     return response()->json();
 });
 Route::get('/file-viewer', [GetController::class, 'downloadFileStage']);
+
+//Messages
+Route::get('/messaging', [GetController::class, 'getMessages']);
+Route::post('/save-messages', [GetController::class, 'saveMessages']);
+
+//Submitted Documents
+Route::get('/submittedocs', [GetController::class, 'getFilesSummitedDocs']);
+Route::post('/change-status', [GetController::class, 'changeStatusSubmmitedDocs']);
+
+Route::post('/login/request-otp', [AuthController::class, 'requestLoginOtp']);
+Route::post('/login/verify-otp',  [AuthController::class, 'verifyLoginOtp']);

@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.1",
+        "ext-pdo": "*",
         "guzzlehttp/guzzle": "^7.9",
         "laravel/framework": "^10.48",
         "laravel/sanctum": "^3.3",
@@ -13,7 +14,7 @@
         "sadiqsalau/laravel-otp": "^1.0",
         "symfony/http-client": "^6.4",
         "symfony/mime": "^6.4",
-        "ext-pdo": "*"
+        "twilio/sdk": "^8.11"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.14",
